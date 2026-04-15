@@ -1,0 +1,39 @@
+=== COMMON CHECKS ON ALL VMs ===
+sudo sysctl -w net.ipv4.ip_forward=1
+echo 'net.ipv4.ip_forward=1' | sudo tee -a /etc/sysctl.conf
+sudo sysctl -p
+cat /proc/sys/net/ipv4/ip_forward
+
+ip a
+ip route
+
+=== APPLY NETPLAN ===
+sudo netplan generate
+sudo netplan apply
+
+=== VM A ===
+sudo apt update
+sudo apt install -y nginx
+sudo cp vmA-wordpress-proxy.conf /etc/nginx/sites-available/wordpress
+sudo ln -s /etc/nginx/sites-available/wordpress /etc/nginx/sites-enabled/wordpress
+sudo nginx -t
+sudo systemctl restart nginx
+curl -I http://192.168.102.10
+
+=== VM B ===
+sudo apt install -y mysql-server
+sudo sed -i 's/^bind-address.*/bind-address = 192.168.101.10/' /etc/mysql/mysql.conf.d/mysqld.cnf
+sudo systemctl restart mysql
+ss -tulpen | grep 3306
+
+=== VM C ===
+sudo apt update
+sudo apt install -y apache2 php libapache2-mod-php php-mysql wordpress
+sudo cp vmC-mysite.conf /etc/apache2/sites-available/mysite.conf
+sudo a2ensite mysite.conf
+sudo a2enmod rewrite
+sudo systemctl reload apache2
+
+=== WORKSTATION ===
+sudo sh -c 'echo "172.16.0.10 mysite.local" >> /etc/hosts'
+curl http://mysite.local
